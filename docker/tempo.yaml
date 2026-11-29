@@ -26,5 +26,22 @@ storage:
     local:
       path: /data/tempo/blocks
 
+# local-blocks serves TraceQL metrics queries (rate, quantile_over_time) for the
+# trace summary dashboard; nothing is remote-written to Mimir.
+metrics_generator:
+  storage:
+    path: /data/tempo/generator/wal
+  traces_storage:
+    path: /data/tempo/generator/traces
+  processor:
+    local_blocks:
+      filter_server_spans: false
+      flush_to_storage: true
+
+overrides:
+  defaults:
+    metrics_generator:
+      processors: [local-blocks]
+
 usage_report:
   reporting_enabled: false
