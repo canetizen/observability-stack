@@ -39,6 +39,22 @@ The `start` command uses the already-loaded image and takes the same log directo
 
 Both `load-run` and `start` replace any existing container with the configured name but preserve data in `./data`. Set `OBSERVABILITY_CONTAINER` or `OBSERVABILITY_DATA_DIR` to use different names or storage locations.
 
+## Update configs without moving the image
+
+When the target host already has the stack image, ship only the configs instead of the image tar. `save-config` works on any host where the image is present, online or air-gapped:
+
+```bash
+./run.sh save-config ./observability-config.tar.gz
+```
+
+The bundle (a few KB) contains `docker/`, `scripts/container-entrypoint.sh`, and a `bundle.env` manifest with the image tag and image ID it was saved for. Copy it to the target host and run:
+
+```bash
+./run.sh load-config ./observability-config.tar.gz /path/to/application/logs
+```
+
+`load-config` extracts the bundle to `./config/<checksum>/` (set `OBSERVABILITY_CONFIG_DIR` to change the location), checks that the manifest's image is loaded with the same image ID, and recreates the container with the bundle's configs and entrypoint bind-mounted read-only over the copies baked into the image. It stops without touching the running container when the image is missing or has a different ID; a rebuilt image with the same tag counts as different, so save a new bundle after rebuilding. The configs stay mounted across container restarts, but `start` and `load-run` recreate the container with the image's built-in configs; run `load-config` again to go back to the bundle. Changes that need new binaries or plugins still require a new image tar.
+
 Host networking means Docker port publishing is not used. All service ports bind directly on the host network, so ensure they are free and restrict access with the host firewall. OTLP and backend APIs do not enable TLS or authentication by default. Grafana, Loki, Tempo, Mimir, Jaeger, and Collector listener ports may be reachable from other machines depending on host firewall rules.
 
 ## Generate example signals

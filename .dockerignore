@@ -2,3 +2,5 @@ data/
 target/
 .git/
 observability-stack.tar
+config/
+observability-config.tar.gz
